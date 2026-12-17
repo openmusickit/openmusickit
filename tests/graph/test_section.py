@@ -10,6 +10,7 @@ from openmusickit.graph.edge import EdgeType, OmkEdge, TimedEdge
 from openmusickit.graph.graph import GraphMeta, OmkGraph
 from openmusickit.objects.lyrics import parse_lyrics
 from openmusickit.objects.part import LineGroup
+from openmusickit.objects.score import Score
 from openmusickit.objects.section import Section
 from openmusickit.systems.wsmn.temporal.metrical_duration import MetricalDuration
 from openmusickit.systems.wsmn.temporal.symbols import half
@@ -236,6 +237,16 @@ def test_stated_lengths_give_onsets_along_the_roadmap():
     assert graph.relative_onset(intro, chorus).rational_length == 24
     with pytest.raises(GraphError):
         graph.relative_onset(intro, outro)  # the chorus is as long as its music, not yet known
+
+
+def test_walk_score_plays_what_the_sections_hold_once_each(strophic):
+    graph, passes, verse, refrain, tune, refrain_tune, texts = strophic
+    score = Score(title="Hymn")
+    graph.add_line_to_score(score, passes[0])
+    walked = list(graph.walk_score(score))
+    words = [syllable for text in texts for syllable in text]
+    expected = [*passes, verse, refrain, *tune, *refrain_tune, *words]
+    assert len(walked) == len(expected) and ids(walked) == ids(expected)
 
 
 @pytest.mark.parametrize("section_first", [True, False])

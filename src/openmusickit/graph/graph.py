@@ -1624,7 +1624,10 @@ class OmkGraph:
     def walk_score(self, score: Score) -> Iterator[SequentialEvent]:
         """Every event of every line of `score`, line by line (the lines in
         no particular order): `walk_span` from each head, so second voices
-        come along and pins are not entered.
+        come along and pins are not entered,
+        and for every Section met (a roadmap's), the lines it holds,
+        as `walk_section` walks them.
+        Each event is yielded once.
 
         >>> from openmusickit.objects.note_event import NoteEvent
         >>> from openmusickit.objects.score import Score
@@ -1640,9 +1643,23 @@ class OmkGraph:
         >>> graph.add_line_to_score(score, e)
         >>> sorted(format(next(iter(n.tones))) for n in graph.walk_score(score))
         ['A', 'C', 'D', 'E']
+
+        A score that holds a roadmap plays what its sections hold:
+
+        >>> from openmusickit.objects.section import Section
+        >>> verse, chorus = Section(kind="verse"), Section(kind="chorus")
+        >>> song = Score(title="Song")
+        >>> graph.add_line([verse, chorus])
+        >>> graph.add_line_to_score(song, verse)
+        >>> graph.add_to_section(verse, c)
+        >>> graph.add_to_section(chorus, e)
+        >>> played = [n for n in graph.walk_score(song) if isinstance(n, NoteEvent)]
+        >>> sorted(format(next(iter(n.tones))) for n in played)
+        ['A', 'C', 'D', 'E']
         """
+        seen: set[UUID] = set()
         for head in self.score_lines(score):
-            yield from self.walk_span(head)
+            yield from self._walk_held(head, seen)
 
     # Sections: parts of a piece, and the roadmap through them
 
