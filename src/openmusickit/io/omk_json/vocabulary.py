@@ -79,8 +79,8 @@ class Vocabulary:
         the same major version and no later minor one, or, before 1.0, exactly this version.
 
         >>> from openmusickit.io.omk_json.core import CORE
-        >>> CORE.version, CORE.accepts("0.1"), CORE.accepts("0.0"), CORE.accepts("1.0")
-        ('0.1', True, False, False)
+        >>> CORE.version, CORE.accepts("0.2"), CORE.accepts("0.1"), CORE.accepts("1.0")
+        ('0.2', True, False, False)
         """
         wanted, have = _VERSION.fullmatch(version), _VERSION.fullmatch(self.version)
         if wanted is None or have is None:

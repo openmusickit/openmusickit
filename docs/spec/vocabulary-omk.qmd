@@ -1,12 +1,12 @@
 ---
 title: "OMK JSON: the omk vocabulary"
-subtitle: "Draft 0.1 — not yet stable"
+subtitle: "Draft 0.2 — not yet stable"
 ---
 
 | | |
 |---|---|
 | URI | `https://openmusickit.org/spec/omk` |
-| version | `0.1` |
+| version | `0.2` |
 | prefix | `omk`; its names are written bare |
 
 The core vocabulary: every node type, every edge kind and relation,
@@ -197,6 +197,23 @@ to the target of its `ends_at` edge.
 | `opus` | `string?` |
 | `dedication` | `string?` |
 
+### Sections
+
+**`Section`**: a part of a piece (a verse, a refrain, an exposition),
+holding the heads of its lines by `contains` edges.
+Sections joined by `next` edges are a roadmap, in play order.
+
+| field | type | domain |
+|---|---|---|
+| `duration` | *Duration*? | not negative; `null` is as long as its music |
+| `kind` | `string?` | |
+| `number` | `integer?` | |
+| `name` | `string?` | not `null` when `kind` is not `null` |
+
+A section with a kind always has a name:
+where none is given, an implementation names it from its kind and number (`"verse 2"`),
+and the name it gave is what is written.
+
 ### Timelines
 
 **`SyncLine`**: a named timeline in its own temporal system (a stopwatch, a film reel).
@@ -269,8 +286,9 @@ which starts at the group's origin plus the `displacement`. Relation `contains`.
 | `displacement` | *Duration*? | signed; `null` means none |
 
 **`Edge`**: any other relationship, carrying no timing.
-A `Score`'s `contains` edges are of this kind:
-a score is not a timing origin, so it says nothing about when anything happens.
+A `Score`'s `contains` edges are of this kind,
+and so are a `Section`'s:
+neither is a timing origin, so neither says when anything happens.
 So are a `SyncLine`'s `contains` edges to its `SyncPoint`s,
 since each point carries its own `offset`.
 

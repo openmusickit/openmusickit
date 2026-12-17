@@ -44,6 +44,7 @@ from openmusickit.objects.marking import Marking, MarkSpanner
 from openmusickit.objects.note_event import NoteEvent
 from openmusickit.objects.part import LineGroup, Part, PercussionPart, StackGroup, Stint
 from openmusickit.objects.score import Score
+from openmusickit.objects.section import Section
 from openmusickit.objects.sync_line import SyncLine, SyncPoint
 from openmusickit.values.scoring.mark import AttachmentMode, Mark, MarkType
 from openmusickit.values.scoring.tempo_term import TempoTerm
@@ -288,6 +289,28 @@ def _decode_score(f: dict[str, Any], d: Decoder) -> Score:
     return Score(**{name: _optional_string(f[name]) for name in SCORE_FIELDS})
 
 
+def _encode_section(section: Section, e: Encoder) -> dict[str, Any]:
+    return {
+        "duration": e.optional(section.duration),
+        "kind": section.kind,
+        "number": section.number,
+        "name": section.name,
+    }
+
+
+def _decode_section(f: dict[str, Any], d: Decoder) -> Section:
+    kind, name = _optional_string(f["kind"]), _optional_string(f["name"])
+    if kind is not None and name is None:
+        # The model names such a section itself, so a null name could not be read back as null.
+        raise ValueError("A Section with a kind must have a name.")
+    return Section(
+        duration=d.optional(f["duration"], DURATION),
+        kind=kind,
+        number=_optional_integer(f["number"]),
+        name=name,
+    )
+
+
 def _encode_sync_line(line: SyncLine, e: Encoder) -> dict[str, Any]:
     return {
         "temporal_system": e.temporal_system(line.temporal_system),
@@ -530,7 +553,7 @@ _DURATION_KINDS = (DURATION, MEASURABLE)
 CORE = Vocabulary(
     prefix="omk",
     uri="https://openmusickit.org/spec/omk",
-    version="0.1",
+    version="0.2",
     codecs=(
         _node(
             "NoteEvent", NoteEvent, ("duration", "tones"), _encode_note_event, _decode_note_event
@@ -595,6 +618,13 @@ CORE = Vocabulary(
             _decode_stack_group,
         ),
         _node("Score", Score, SCORE_FIELDS, _encode_score, _decode_score),
+        _node(
+            "Section",
+            Section,
+            ("duration", "kind", "number", "name"),
+            _encode_section,
+            _decode_section,
+        ),
         _node(
             "SyncLine",
             SyncLine,
