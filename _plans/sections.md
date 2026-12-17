@@ -57,6 +57,14 @@ and what may follow a section when it ends.
    as `LyricSection`'s does.
 9. **`walk_score` descends into sections.**
 10. **The `omk` JSON vocabulary goes to 0.2.**
+11. **No edit makes a section hold itself** (developer, during the build).
+    `add_next` refuses a NEXT between Sections that would,
+    and `insert_event` and `insert_line_from_list`
+    leave the line as it was when any join is refused.
+    A roadmap that loops is still allowed.
+12. **A Section is never branched** (developer, during the build):
+    `add_branch` refuses a Section as parent or head,
+    as `add_next` refuses to mix them.
 
 Display or print order may differ from play order (developer, on #6).
 It is not decided here; it belongs with control flow (P2).
@@ -279,8 +287,9 @@ and commit 7 only added Sections to `any_graphs`.
   so P2 decides it before the reader unrolls repeats:
   a spanner that runs on into whatever follows in the roadmap,
   or a tie that joins two notes without covering a run.
-- Whether a Section may be branched, pinned, stacked or given a Stint.
+- Whether a Section may be pinned, stacked or given a Stint.
   Nothing refuses it, and nothing here needs it decided.
+  (Branching is refused: decision 12.)
 
 ## 9. Background: how repeats play out
 

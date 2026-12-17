@@ -522,6 +522,9 @@ class OmkGraph:
         Sections are put in play order the same way (a roadmap),
         but NEXT never joins a `Section` to any other event:
         a roadmap holds only Sections, and a line of other events holds none.
+        Nor may a NEXT make a section hold itself
+        (a movement whose roadmap leads back into the movement);
+        a roadmap that loops is allowed.
 
         >>> from openmusickit.objects.note_event import NoteEvent
         >>> from openmusickit.objects.section import Section
@@ -546,9 +549,18 @@ class OmkGraph:
         ------
         GraphError
             if either event already has a NEXT on that side,
-            or if one of the two is a Section and the other is not.
+            if one of the two is a Section and the other is not,
+            or if the NEXT would make a section hold itself.
         """
         self._refuse_mixed_next(current, following)
+        if isinstance(current, Section) and self.get_node(following.id) is not None:
+            for node in self._walk_held(following, set()):
+                if isinstance(node, Section) and any(
+                    event is current for event in self.walk_section(node)
+                ):
+                    raise GraphError(
+                        f"A NEXT from {current!r} to {following!r} would make {node!r} hold itself."
+                    )
         self.add_node(following)
         self._graph.add_edge(current, following, Next())
 
@@ -592,6 +604,7 @@ class OmkGraph:
         """Insert a SequentialEvent between two SequentialEvents.
 
         It makes no difference if the inserted object was already part of the graph.
+        If `add_next` refuses either join, the line is left as it was.
 
         >>> from openmusickit.objects.note_event import NoteEvent
         >>> from openmusickit.systems.wsmn.tonal.symbols import C, D, E
@@ -601,12 +614,14 @@ class OmkGraph:
         >>> graph.insert_event(d, c, e)
         >>> [format(next(iter(n.tones))) for n in graph.walk_line(c)]
         ['C', 'D', 'E']
+
+        Raises
+        ------
+        GraphError
+            if `prev` is not directly followed by `following`,
+            or if `add_next` refuses a join.
         """
-        edge = self.get_edge(prev, following, EdgeType.NEXT)
-        self._refuse_mixed_next(prev, event)
-        self.remove_edge(edge)
-        self.add_next(prev, event)
-        self.add_next(event, following)
+        self._insert_chain(prev, [event], following)
 
     def add_line(self, line: list[SequentialEvent]) -> None:
         """Create a new linear subgraph from a list of objects.
@@ -635,6 +650,7 @@ class OmkGraph:
         self, line: list[SequentialEvent], prev: SequentialEvent, following: SequentialEvent
     ) -> None:
         """Create a new linear subgraph from a list of objects and insert it between prev and next.
+        If `add_next` refuses any join, the line is left as it was.
 
         >>> from openmusickit.objects.note_event import NoteEvent
         >>> from openmusickit.systems.wsmn.tonal.symbols import C, D, E, F
@@ -644,17 +660,44 @@ class OmkGraph:
         >>> graph.insert_line_from_list([d, e], c, f)
         >>> [format(next(iter(n.tones))) for n in graph.walk_line(c)]
         ['C', 'D', 'E', 'F']
+
+        Raises
+        ------
+        GraphError
+            if `prev` is not directly followed by `following`,
+            or if `add_next` refuses a join.
         """
+        self._insert_chain(prev, line, following)
+
+    def _insert_chain(
+        self, prev: SequentialEvent, chain: list[SequentialEvent], following: SequentialEvent
+    ) -> None:
+        """Puts `chain` between `prev` and `following` in place of the NEXT that joins them.
+        If any join is refused, takes back what was added, puts the NEXT back, and raises."""
         edge = self.get_edge(prev, following, EdgeType.NEXT)
-        for current, after in itertools.pairwise([prev, *line, following]):
+        joins = list(itertools.pairwise([prev, *chain, following]))
+        for current, after in joins:
             self._refuse_mixed_next(current, after)
+        on_graph = {event.id for event in chain if self.get_node(event.id) is not None}
+        joined = {(a.id, b.id) for a, b in joins if a.id in on_graph and self.get_next(a) is b}
         self.remove_edge(edge)
-        if not line:
-            self.add_next(prev, following)
-            return
-        self.add_next(prev, line[0])
-        self.add_line(line)
-        self.add_next(line[-1], following)
+        try:
+            for current, after in joins:
+                self.add_next(current, after)
+        except GraphError:
+            for current, after in joins:
+                added = (current.id, after.id) not in joined
+                if (
+                    added
+                    and self.get_node(current.id) is not None
+                    and self.get_next(current) is after
+                ):
+                    self.remove_edge(self.get_edge(current, after, EdgeType.NEXT))
+            for event in chain:
+                if event.id not in on_graph and self.get_node(event.id) is not None:
+                    self.remove_node(event)
+            self._graph.add_edge(prev, following, edge)
+            raise
 
     def walk_line(
         self, start: SequentialEvent, end: SequentialEvent | None = None
@@ -894,6 +937,8 @@ class OmkGraph:
         the head of a line (no NEXT in), not already branched, not a line of a
         group, a score or a section, and not the start of a Stint (whoever
         performs the parent performs the branch).
+        Neither may be a `Section`:
+        a section is held by another with `add_to_section`, not branched.
 
         >>> from openmusickit.objects.note_event import NoteEvent
         >>> from openmusickit.systems.wsmn.temporal.symbols import quarter, half
@@ -912,7 +957,19 @@ class OmkGraph:
         Traceback (most recent call last):
         ...
         openmusickit.errors.GraphError: NoteEvent(...) is not the head of a line.
+
+        Raises
+        ------
+        GraphError
+            if either is a Section, or if `head` is not the head of a line,
+            is already branched, is a line of a group, a score or a section,
+            or is the start of a Stint.
         """
+        if isinstance(parent, Section) or isinstance(head, Section):
+            raise GraphError(
+                f"A branch cannot join {parent!r} to {head!r}: a branch is a second voice "
+                "in a line of events, and a Section is held by another with add_to_section."
+            )
         self.add_node(head)
         if self.get_previous(head) is not None:
             raise GraphError(f"{head!r} is not the head of a line.")

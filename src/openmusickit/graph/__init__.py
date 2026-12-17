@@ -68,10 +68,11 @@ Time in the graph is relative, and there is no score origin. The pieces:
   Sections joined by NEXT are a **roadmap**, in play order, and it may loop:
   its head is where a performance begins, and `walk_line` from the head is
   the order the sections are played in. NEXT never joins a Section to any
-  other event. Each time a section is played there is a Section in the
-  roadmap; music heard more than once can be held once, in a Section
-  outside the roadmap that each pass holds. `walk_section` walks what a
-  section plays, and `walk_score` descends into sections.
+  other event, a Section is never branched, and no section holds itself,
+  directly or through what it holds. Each time a section is played there
+  is a Section in the roadmap; music heard more than once can be held once,
+  in a Section outside the roadmap that each pass holds. `walk_section`
+  walks what a section plays, and `walk_score` descends into sections.
 
 - A **stack** (STACKS_ABOVE, `OmkGraph.add_stack`) is the order in which
   things are drawn one above another: the Parts of a score, a piano's two

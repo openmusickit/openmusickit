@@ -3,9 +3,10 @@ events, appending, branching, pinning, grouping and removing, with the same
 sequence applied to an `OmkGraph` on `RustworkxAdapter` and one on the
 dict-backed reference adapter, and a small model of lines, branches and
 groups kept beside them.
-Sections join in: roadmaps appended to, sections holding line heads and
-roadmap heads, a Score holding roadmaps, and NEXTs that would mix a Section
-with another event, which must be refused.
+Sections join in: roadmaps appended to and joined end to head, sections
+holding line heads and roadmap heads, a Score holding roadmaps, and NEXTs
+that would mix a Section with another event, which must be refused.
+A hold or a join that would make a section hold itself must be refused too.
 
 After every step: the two adapters agree on the snapshot; NEXT degree is at
 most one each way and matches the model; every event is at zero onset from
@@ -278,6 +279,50 @@ class GraphModel(RuleBasedStateMachine):
         self.sections[section.id] = section
         self.section_next[tail.id], self.section_prev[section.id] = section.id, tail.id
         self.section_next[section.id] = None
+
+    def _held_by(self, section: UUID) -> set[UUID]:
+        """Everything `section` plays, in the model."""
+        seen = {section}
+        for holder, held in self.holds:
+            if holder == section:
+                self._played(held, seen)
+        return seen - {section}
+
+    def _join_pairs(self) -> list[tuple[Section, Section]]:
+        """(tail, head) of two roadmaps, the head neither held nor in the score,
+        that would not close a loop (the model has no loops)."""
+        held = {head for _, head in self.holds}
+        pairs = []
+        for head in self._section_heads():
+            if head.id in held or head.id in self.scored:
+                continue
+            roadmap, node = set(), head.id
+            while node is not None:
+                roadmap.add(node)
+                node = self.section_next[node]
+            pairs += [(tail, head) for tail in self._section_tails() if tail.id not in roadmap]
+        return pairs
+
+    @precondition(lambda self: self._join_pairs())
+    @rule(data=st.data())
+    def join_roadmaps(self, data):
+        tail, head = data.draw(st.sampled_from(self._join_pairs()))
+        played: set[UUID] = set()
+        self._played(head.id, played)
+        if any(tail.id in self._held_by(s) for s in played if s in self.sections):
+            before = snapshot(self.rx)
+            for graph in self.graphs:
+                try:
+                    graph.add_next(tail, head)
+                except GraphError as error:
+                    assert "hold itself" in str(error)
+                else:
+                    raise AssertionError("a NEXT made a section hold itself")
+            assert snapshot(self.rx) == before
+            return
+        for graph in self.graphs:
+            graph.add_next(tail, head)
+        self.section_next[tail.id], self.section_prev[head.id] = head.id, tail.id
 
     @precondition(lambda self: self._hold_pairs())
     @rule(data=st.data())

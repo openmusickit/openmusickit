@@ -223,6 +223,20 @@ def test_pin_can_be_undone():
     assert snapshot(graph) == before
 
 
+def test_a_refused_insert_leaves_the_line_as_it_was():
+    graph = fresh()
+    tune, other = notes(C, E), notes(D, F)
+    graph.add_line(tune)
+    graph.add_line(other)
+    before = snapshot(graph)
+    with pytest.raises(GraphError):
+        graph.insert_event(other[0], tune[0], tune[1])  # D already has a NEXT out
+    with pytest.raises(GraphError):
+        graph.insert_line_from_list([*notes(G), other[0]], tune[0], tune[1])
+    assert snapshot(graph) == before
+    assert names(graph.walk_line(tune[0])) == ["C", "E"]
+
+
 def test_group_can_be_undone_edge_by_edge_or_by_removing_the_node():
     graph = fresh()
     rh, lh = notes(C, D), notes(E, F)

@@ -315,6 +315,37 @@ def test_a_cycle_through_a_held_roadmap_is_refused():
         graph.add_to_section(last, movement)  # the roadmap from `first` reaches `last`
 
 
+def test_a_next_that_would_make_a_section_hold_itself_is_refused():
+    graph = OmkGraph(GraphMeta())
+    first, last = Section(name="first"), Section(name="last")
+    graph.add_line([first, last])
+    movement = Section(name="movement")
+    graph.add_to_section(movement, first)
+    before = snapshot(graph)
+    with pytest.raises(GraphError, match="would make .* hold itself"):
+        graph.add_next(last, movement)  # the movement's roadmap would lead back into it
+    with pytest.raises(GraphError, match="would make .* hold itself"):
+        graph.insert_event(movement, first, last)
+    with pytest.raises(GraphError, match="would make .* hold itself"):
+        graph.insert_line_from_list([Section(name="x"), movement], first, last)
+    assert snapshot(graph) == before
+    graph.add_next(last, first)  # a roadmap that loops is still allowed
+    assert [section.name for section in graph.walk_line(first)] == ["first", "last"]
+
+
+def test_a_section_is_never_branched():
+    graph = OmkGraph(GraphMeta())
+    tune, section = notes(C, D), Section(kind="verse")
+    graph.add_line(tune)
+    graph.add_node(section)
+    before = snapshot(graph)
+    with pytest.raises(GraphError, match="A branch cannot join"):
+        graph.add_branch(tune[1], section)
+    with pytest.raises(GraphError, match="A branch cannot join"):
+        graph.add_branch(section, Section(kind="chorus"))
+    assert snapshot(graph) == before
+
+
 def test_a_walk_ends_on_a_cycle_that_bypassed_the_check():
     graph = OmkGraph(GraphMeta())
     a, b = Section(name="a"), Section(name="b")
