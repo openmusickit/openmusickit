@@ -1,9 +1,21 @@
 #!/usr/bin/env bash
-# A Claude Code PreToolUse hook: stops a plain `gh` from writing issues or pull requests,
+# A Claude Code PreToolUse hook: stops a plain `gh` from writing issues, comments or pull requests,
 # which would post them as Adam. The agent's own wrapper, scripts/agent/gh, passes.
+# Other writes with a plain `gh`, such as repository settings, which only Adam can change, pass.
 command=$(jq -r '.tool_input.command // empty')
-if grep -qE '(^|[;&|(`]|\$\()[[:space:]]*gh[[:space:]]+((issue|pr)[[:space:]]+(create|comment|edit|close|reopen|merge|review|delete|lock|unlock|ready)|api[[:space:]].*(-X|--method)[[:space:]]*(POST|PATCH|PUT|DELETE))' <<<"$command"; then
+gh_='(^|[;&|(`]|\$\()[[:space:]]*gh[[:space:]]+'
+block() {
   echo "Use scripts/agent/gh instead of gh, so this is done as OMK Coding Agent rather than as Adam." >&2
   exit 2
+}
+if grep -qE "${gh_}(issue|pr)[[:space:]]+(create|comment|edit|close|reopen|merge|review|delete|lock|unlock|ready)" <<<"$command"; then
+  block
+fi
+# `gh api` writes with an explicit method, or with fields (which make it a POST),
+# to issues, pull requests, comments, or GraphQL (whose mutations can do any of them).
+if grep -qE "${gh_}api[[:space:]]" <<<"$command" \
+  && grep -qE '(-X|--method)[[:space:]]*(POST|PATCH|PUT|DELETE)|[[:space:]](-f|-F|--field|--raw-field|--input)[[:space:]=]' <<<"$command" \
+  && grep -qE '/(issues|pulls|comments)|graphql' <<<"$command"; then
+  block
 fi
 exit 0
