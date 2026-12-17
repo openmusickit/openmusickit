@@ -87,6 +87,20 @@ That rule, unchanged, gives these consequences:
 - A Section that contains the head of a roadmap of several Sections
   plays that roadmap during itself: a movement holding its exposition,
   development and recapitulation.
+- First and second endings are unaffected.
+  Each ending is a section of its own,
+  and the music repeated before them is held once:
+  `A1 → X → A2 → Y`, where A1 and A2 hold A (outside the roadmap).
+  Repeated music of several sections is held section by section,
+  or as a small roadmap of its own held whole each time.
+- A repeat that stops partway through a stretch costs more nodes.
+  In D.S. al Coda the first time is S → T → U
+  and the time after the D.S. is S → T, then the coda.
+  A small roadmap `S → T → U` cannot be held for "S through T" only,
+  so S, T and U are each held outside the roadmap,
+  and each pass holds the one it plays.
+  The alternative, membership with a stated end (as a Stint has),
+  is not needed so far.
 
 ### What decision 5 comes to
 
@@ -250,6 +264,16 @@ and that branching, conditions (pass counts among them) and weights remain.
 - Conditional successors (#8).
 - Print order: repeat signs, endings, D.C. as printed (P2).
 - The MusicXML reader and writer: they do not make or read Sections yet (P2).
+- Ties, slurs and other spanners that cross a section boundary,
+  such as a tie from the music before a repeat into both endings
+  (the MusicXML reader already counts these).
+  A spanner covers a run of one line, and the lines end at the boundary.
+  `add_spanner` accepts such a tie,
+  but a walk from its start to its end raises.
+  This arises only once lines are cut at section boundaries,
+  so P2 decides it before the reader unrolls repeats:
+  a spanner that runs on into whatever follows in the roadmap,
+  or a tie that joins two notes without covering a run.
 - Whether a Section may be branched, pinned, stacked or given a Stint.
   Nothing refuses it, and nothing here needs it decided.
 
