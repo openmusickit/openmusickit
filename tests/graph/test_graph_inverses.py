@@ -14,6 +14,7 @@ from openmusickit.objects.chord_event import ChordEvent
 from openmusickit.objects.marking import Marking, MarkSpanner
 from openmusickit.objects.omk_object import OmkObject
 from openmusickit.objects.part import LineGroup, Part, Stint
+from openmusickit.objects.section import Section
 from openmusickit.objects.sync_line import SyncLine, SyncPoint
 from openmusickit.systems.wsmn.scoring.symbols import slur, staccato
 from openmusickit.systems.wsmn.temporal.symbols import eighth, half, quarter, whole
@@ -240,6 +241,29 @@ def test_group_can_be_undone_edge_by_edge_or_by_removing_the_node():
     assert snapshot(graph) == before
     graph.add_group(group, [rh[0], lh[0]])
     graph.remove_node(group)  # takes its edges with it
+    assert snapshot(graph) == before
+
+
+def test_section_can_be_undone_edge_by_edge_or_by_removing_the_node():
+    graph = fresh()
+    tune, groove = notes(C, D), notes(E, F)
+    graph.add_line(tune)
+    graph.add_line(groove)
+    before = snapshot(graph)
+    verse, chorus = Section(kind="verse"), Section(kind="chorus")
+    graph.add_to_section(verse, tune[0])
+    graph.add_to_section(verse, groove[0])
+    graph.add_next(verse, chorus)
+    graph.remove_edge(graph.get_edge(verse, chorus, NEXT))
+    graph.remove_node(chorus)
+    graph.remove_edge(graph.get_edge(verse, groove[0], EdgeType.CONTAINS))
+    assert list(graph.sections_of(groove[0])) == []
+    graph.remove_edge(graph.get_edge(verse, tune[0], EdgeType.CONTAINS))
+    graph.remove_node(verse)
+    assert snapshot(graph) == before
+    graph.add_to_section(verse, tune[0])
+    graph.add_to_section(verse, groove[0])
+    graph.remove_node(verse)  # takes its edges with it
     assert snapshot(graph) == before
 
 
