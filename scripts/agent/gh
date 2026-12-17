@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Runs gh as the OMK Coding Agent, so issues, comments and pull requests are by that app:
+#
+#   scripts/agent/gh issue create --title ... --body ...
+#   scripts/agent/gh pr create --base main --head 42-short-slug --title ... --body ...
+set -euo pipefail
+GH_TOKEN=$("$(dirname "$0")/token") exec gh "$@"

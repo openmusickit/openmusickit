@@ -1,9 +1,9 @@
 # Publish a release to PyPI. Starting this workflow is the button: it publishes if every check passes.
 #
 # To release version X.Y.Z:
-#   1. On main, set the version in pyproject.toml, run `uv lock`,
+#   1. In a pull request to main, set the version in pyproject.toml, run `uv lock`,
 #      and add an "X.Y.Z (date)" entry to CHANGELOG.md.
-#   2. Create and push a branch named release/X.Y.Z from that commit.
+#   2. Once it is merged, create and push a branch named release/X.Y.Z from main.
 #   3. Actions -> Release -> Run workflow, and choose that branch.
 #
 # PyPI versions cannot be replaced. A mistake found after publishing needs a new version.
