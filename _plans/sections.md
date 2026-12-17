@@ -1,6 +1,6 @@
 # Sections and roadmaps (issues #6, #8)
 
-Status: **plan, for the developer's approval.**
+Status: **built on `6-sections`, for review** (plan approved by the developer, 2026-12-17).
 Branch `6-sections`.
 
 Written for the developer, to approve,
@@ -258,6 +258,11 @@ and runs again at the end.
 The pull request closes #6.
 A comment on #8 says what its plain case now is,
 and that branching, conditions (pass counts among them) and weights remain.
+
+As built, the order changed once:
+`test_every_concrete_class_has_a_codec` fails for a node type with no codec,
+so the codec, spec, schema and `omk` 0.2 came with `Section` in commit 2,
+and commit 7 only added Sections to `any_graphs`.
 
 ## 8. Not in this work
 
