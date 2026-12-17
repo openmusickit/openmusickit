@@ -34,6 +34,7 @@ from openmusickit.objects.marking import Marking, MarkSpanner
 from openmusickit.objects.note_event import NoteEvent, Rest
 from openmusickit.objects.part import LineGroup, Part, PercussionPart, StackGroup, Stint
 from openmusickit.objects.score import Score
+from openmusickit.objects.section import Section
 from openmusickit.objects.sync_line import SyncLine, SyncPoint
 from openmusickit.systems.wsmn.percussion import symbols as percussion_symbols
 from openmusickit.systems.wsmn.percussion.percussion_tone import PercussionTone
@@ -835,6 +836,13 @@ def any_nodes() -> st.SearchStrategy:
             shape=_optional(st.sampled_from(BRACKETS)),
         ),
         st.builds(Score, title=_names(), composer=_names(), opus=_names(), dedication=_names()),
+        st.builds(
+            Section,
+            duration=durations,
+            kind=_optional(st.sampled_from(["verse", "refrain", "jhala"])),
+            number=_optional(st.integers(1, 6)),
+            name=_names(),
+        ),
         st.builds(
             SyncLine,
             temporal_system=st.sampled_from([CLOCK_TIME, WSMN_TEMPORAL, ANY_TEMPORAL_SYSTEM]),
