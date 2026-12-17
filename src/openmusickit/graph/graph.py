@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import copy
+import itertools
 import warnings
 from collections import deque
 from collections.abc import Callable, Iterable, Iterator
@@ -518,8 +519,12 @@ class OmkGraph:
         A line is a chain: an event has at most one NEXT out and one NEXT in.
         Music that runs alongside a line goes on a line of its own, joined to
         this one by `add_branch` or `add_simultaneous`.
+        Sections are put in play order the same way (a roadmap),
+        but NEXT never joins a `Section` to any other event:
+        a roadmap holds only Sections, and a line of other events holds none.
 
         >>> from openmusickit.objects.note_event import NoteEvent
+        >>> from openmusickit.objects.section import Section
         >>> from openmusickit.systems.wsmn.tonal.symbols import C, D, E
         >>> graph = OmkGraph(GraphMeta())
         >>> c, d, e = (NoteEvent(tones={t}) for t in (C, D, E))
@@ -532,9 +537,28 @@ class OmkGraph:
         Traceback (most recent call last):
         ...
         openmusickit.errors.GraphError: Target NoteEvent(...) already has an incoming edge of type NEXT.
+        >>> graph.add_next(d, Section(kind="refrain"))
+        Traceback (most recent call last):
+        ...
+        openmusickit.errors.GraphError: NEXT cannot join NoteEvent(...) to Section(...): ...
+
+        Raises
+        ------
+        GraphError
+            if either event already has a NEXT on that side,
+            or if one of the two is a Section and the other is not.
         """
+        self._refuse_mixed_next(current, following)
         self.add_node(following)
         self._graph.add_edge(current, following, Next())
+
+    @staticmethod
+    def _refuse_mixed_next(current: SequentialEvent, following: SequentialEvent) -> None:
+        if isinstance(current, Section) is not isinstance(following, Section):
+            raise GraphError(
+                f"NEXT cannot join {current!r} to {following!r}: "
+                "a roadmap holds only Sections, and a line of other events holds none."
+            )
 
     def get_next(self, current: SequentialEvent) -> SequentialEvent | None:
         """The event that follows `current` in its line, or None at the end of the line.
@@ -579,6 +603,7 @@ class OmkGraph:
         ['C', 'D', 'E']
         """
         edge = self.get_edge(prev, following, EdgeType.NEXT)
+        self._refuse_mixed_next(prev, event)
         self.remove_edge(edge)
         self.add_next(prev, event)
         self.add_next(event, following)
@@ -596,6 +621,8 @@ class OmkGraph:
         >>> graph.get_previous(c) is None, graph.get_next(e) is None
         (True, True)
         """
+        for current, following in itertools.pairwise(line):
+            self._refuse_mixed_next(current, following)
         prev = None
         for obj in line:
             if prev is not None:
@@ -618,7 +645,10 @@ class OmkGraph:
         >>> [format(next(iter(n.tones))) for n in graph.walk_line(c)]
         ['C', 'D', 'E', 'F']
         """
-        self.remove_edge(self.get_edge(prev, following, EdgeType.NEXT))
+        edge = self.get_edge(prev, following, EdgeType.NEXT)
+        for current, after in itertools.pairwise([prev, *line, following]):
+            self._refuse_mixed_next(current, after)
+        self.remove_edge(edge)
         if not line:
             self.add_next(prev, following)
             return
