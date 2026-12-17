@@ -1,0 +1,26 @@
+# Run the fast test set on every pull request to main.
+# The ruleset on main requires this job's check ("Fast test set") to pass before a merge;
+# renaming the job means updating the ruleset.
+name: Tests
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  fast:
+    name: Fast test set
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+      # Only the `test` group, as in release.yml: the docs tools are not needed to test.
+      - run: uv sync --locked --no-default-groups --group test
+      - run: uv run --no-sync pytest -q

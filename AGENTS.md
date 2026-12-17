@@ -29,7 +29,8 @@ concluding there is a real problem.
 ---
 ### Commit messages
 
-Commit only when asked. When you do, the subject line is:
+Commit on an issue branch (see "Issues, branches and pull requests" below), never on `main`.
+The subject line is:
 
 ```
 Claude: <what changed>
@@ -55,6 +56,78 @@ attribution instruction the agent harness supplies. A co-author trailer with an
 `@anthropic.com` address makes Claude appear as a contributor on the GitHub repository
 page, which the developer does not want; the prefix already provides the audit trail. If a
 tool or template inserts a trailer, strip it before committing.
+
+---
+### Issues, branches and pull requests
+
+New development is specified in an issue,
+written on a branch,
+and merged into `main` through a pull request that Adam approves.
+Nobody pushes to `main` directly, Adam included.
+
+1. **Issue.** Work starts from an issue on `openmusickit/openmusickit`.
+   If there is none for the work, file one first.
+2. **Branch.** Branch from an up-to-date `main`,
+   one issue per branch,
+   named `<issue number>-<short-slug>` (for example `42-tuplet-repr`).
+3. **Commits.** On the branch, commit and push as the work goes, without asking.
+   Commits are Adam's: his git identity, pushed over his SSH `origin`,
+   with the `Claude:` prefix described above.
+4. **Pull request.** When the work is ready for review,
+   open the pull request as OMK Coding Agent, without asking:
+   `scripts/agent/gh pr create --base main --head <branch> --title ... --body ...`.
+   The body says `Closes #<issue>`,
+   what changed and why,
+   anything unresolved,
+   and which test runs passed
+   (the fast set; for multi-commit work, the heavy set at start and end, as in "Testing Approach").
+5. **Review.** Adam reviews.
+   Answer review comments with `scripts/agent/gh`,
+   and push fixes to the same branch.
+   A push dismisses an approval already given, so Adam approves again.
+6. **Merge.** Adam merges.
+   The agent never merges or approves a pull request.
+
+The ruleset on `main` enforces this, with no bypass for anyone:
+a pull request with one approval,
+the `Fast test set` check (`.github/workflows/tests.yml`) passing,
+no force pushes and no deletion.
+The repository allows only merge commits,
+so each `Claude:` commit keeps Adam as its author;
+a squash would credit the pull request's author, the bot.
+
+---
+### Working on GitHub as OMK Coding Agent
+
+On GitHub the agent acts as the GitHub App **OMK Coding Agent**,
+whose user is `omk-coding-agent[bot]`.
+Issues, comments and pull requests the agent makes are by that user.
+Commits and pushes are not: they stay Adam's.
+
+- Use `scripts/agent/gh` in place of `gh` for anything that writes to GitHub.
+  A hook (`scripts/agent/guard-gh`, in `.claude/settings.json`)
+  stops a plain `gh` from writing issues, comments or pull requests as Adam.
+  A plain `gh` is fine for reading.
+- `scripts/agent/token` makes the app's token for this repository.
+  It reads the repository, its checks and Actions runs,
+  and writes issues and pull requests;
+  it cannot push, merge, or change settings.
+  A token lasts an hour.
+- File issues and comment on them without asking first,
+  and tell Adam you did.
+  Approval, or not, happens in the issue.
+- The agent is not notified of replies.
+  At the start of each session,
+  read the open issues and pull requests the bot opened
+  (`gh search issues --author app/omk-coding-agent --repo openmusickit/openmusickit --state open`,
+  `gh search prs --author app/omk-coding-agent --repo openmusickit/openmusickit --state open`)
+  and answer what is waiting for an answer.
+
+To set this up on another machine,
+put `app.env` (`APP_ID`, `INSTALLATION_ID`, `BOT_NAME`, `BOT_EMAIL`)
+and `private-key.pem` in `~/.config/omk-agent/`, mode 600.
+A new key can be made in the app's settings on GitHub
+(openmusickit → Settings → GitHub Apps → OMK Coding Agent).
 
 ---
 ### Semantic Line Breaks
