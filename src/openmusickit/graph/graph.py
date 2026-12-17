@@ -33,6 +33,7 @@ from openmusickit.objects.note_event import NoteEvent
 from openmusickit.objects.omk_object import OmkObject, SequentialEvent, Spanner, TonalObject
 from openmusickit.objects.part import LineGroup, Part, StackGroup, Stint
 from openmusickit.objects.score import Score
+from openmusickit.objects.section import Section
 from openmusickit.objects.sync_line import SyncLine, SyncPoint
 from openmusickit.values.time.duration import Duration, Measurable, ZeroDuration
 from openmusickit.values.tone.tone import Tone
@@ -861,8 +862,8 @@ class OmkGraph:
 
         `parent` must be on the graph; `head` may or may not be. `head` must be
         the head of a line (no NEXT in), not already branched, not a line of a
-        group or a score, and not the start of a Stint (whoever performs the
-        parent performs the branch).
+        group, a score or a section, and not the start of a Stint (whoever
+        performs the parent performs the branch).
 
         >>> from openmusickit.objects.note_event import NoteEvent
         >>> from openmusickit.systems.wsmn.temporal.symbols import quarter, half
@@ -889,7 +890,8 @@ class OmkGraph:
             raise GraphError(f"{head!r} is already branched from another line.")
         if any(self._graph.in_edges(head, EdgeType.CONTAINS)):
             raise GraphError(
-                f"{head!r} is a line of a group or a score; a branch belongs to its parent's line."
+                f"{head!r} is a line of a group, a score or a section; "
+                "a branch belongs to its parent's line."
             )
         if any(self._graph.predecessors(head, Stint, EdgeType.STARTS_AT)):
             raise GraphError(
@@ -1611,6 +1613,119 @@ class OmkGraph:
         """
         for head in self.score_lines(score):
             yield from self.walk_span(head)
+
+    # Sections: parts of a piece, and the roadmap through them
+
+    def add_to_section(self, section: Section, head: SequentialEvent) -> None:
+        """Records that the line starting at `head` sounds in `section`.
+
+        `head` must be the head of a line (no NEXT in) and not branched,
+        the same rule as `add_to_group` and `add_line_to_score`.
+        The edge is a plain CONTAINS:
+        a Section is not a timing origin,
+        so nothing is said about when the line starts (pins and groups say that).
+        A line may be in any number of sections.
+        When `head` is a Section, `section` plays it,
+        and the whole roadmap that starts there.
+
+        >>> from openmusickit.objects.note_event import NoteEvent
+        >>> from openmusickit.objects.section import Section
+        >>> from openmusickit.systems.wsmn.tonal.symbols import C, D, G
+        >>> graph = OmkGraph(GraphMeta())
+        >>> tune, groove = [NoteEvent(tones={C}), NoteEvent(tones={D})], [NoteEvent(tones={G})]
+        >>> graph.add_line(tune)
+        >>> graph.add_line(groove)
+        >>> refrain = Section(kind="refrain")
+        >>> graph.add_to_section(refrain, tune[0])
+        >>> graph.add_to_section(refrain, groove[0])
+        >>> sorted(format(next(iter(n.tones))) for n in graph.section_members(refrain))
+        ['C', 'G']
+        >>> graph.relative_onset(tune[0], groove[0])  # nothing says how they line up
+        Traceback (most recent call last):
+        ...
+        openmusickit.errors.GraphError: No timing path connects NoteEvent(...) to NoteEvent(...).
+        >>> graph.add_to_section(refrain, tune[1])
+        Traceback (most recent call last):
+        ...
+        openmusickit.errors.GraphError: NoteEvent(...) is not the head of a line.
+        >>> graph.add_to_section(refrain, refrain)
+        Traceback (most recent call last):
+        ...
+        openmusickit.errors.GraphError: Section(...) would hold itself through Section(...).
+
+        Raises
+        ------
+        GraphError
+            if `head` is not the head of a line, is branched, is already in `section`,
+            or is `section` or holds it, directly or through the sections it holds.
+        """
+        self.add_node(section)
+        self.add_node(head)
+        if self.get_previous(head) is not None:
+            raise GraphError(f"{head!r} is not the head of a line.")
+        if any(self._graph.in_edges(head, EdgeType.BRANCHES)):
+            raise GraphError(
+                f"{head!r} is branched from another line; it is in the section through its parent."
+            )
+        if any(event is section for event in self._walk_held(head, set())):
+            raise GraphError(f"{section!r} would hold itself through {head!r}.")
+        self.add_edge(section, head, EdgeType.CONTAINS)
+
+    def section_members(self, section: Section) -> Iterator[SequentialEvent]:
+        """The heads of the lines in `section`, in no particular order."""
+        return self._graph.successors(section, SequentialEvent, EdgeType.CONTAINS)
+
+    def sections_of(self, head: SequentialEvent) -> Iterator[Section]:
+        """The sections that hold the line starting at `head`.
+
+        >>> from openmusickit.objects.note_event import NoteEvent
+        >>> from openmusickit.objects.section import Section
+        >>> from openmusickit.systems.wsmn.tonal.symbols import G
+        >>> graph = OmkGraph(GraphMeta())
+        >>> groove = NoteEvent(tones={G})
+        >>> verse, chorus = Section(kind="verse"), Section(kind="chorus")
+        >>> graph.add_to_section(verse, groove)
+        >>> graph.add_to_section(chorus, groove)    # one groove under both
+        >>> sorted(section.name for section in graph.sections_of(groove))
+        ['chorus', 'verse']
+        """
+        return self._graph.predecessors(head, Section, EdgeType.CONTAINS)
+
+    def walk_section(self, section: Section) -> Iterator[SequentialEvent]:
+        """Every event that sounds in `section`, line by line (the lines in
+        no particular order): `walk_span` from each head it holds,
+        and for every Section met on the way, the lines that one holds.
+        Each event is yielded once,
+        however many of the sections met hold its line.
+
+        >>> from openmusickit.objects.note_event import NoteEvent
+        >>> from openmusickit.objects.section import Section
+        >>> from openmusickit.systems.wsmn.tonal.symbols import C, D, G
+        >>> graph = OmkGraph(GraphMeta())
+        >>> tune, bass = [NoteEvent(tones={C}), NoteEvent(tones={D})], [NoteEvent(tones={G})]
+        >>> graph.add_line(tune)
+        >>> graph.add_line(bass)
+        >>> verse, second = Section(kind="verse"), Section(kind="verse", number=2)
+        >>> graph.add_to_section(verse, tune[0])
+        >>> graph.add_to_section(second, verse)      # verse 2 plays the verse...
+        >>> graph.add_to_section(second, bass[0])    # ...with a bass line of its own
+        >>> notes = [n for n in graph.walk_section(second) if isinstance(n, NoteEvent)]
+        >>> sorted(format(next(iter(n.tones))) for n in notes)
+        ['C', 'D', 'G']
+        """
+        seen = {section.id}
+        for head in self.section_members(section):
+            yield from self._walk_held(head, seen)
+
+    def _walk_held(self, head: SequentialEvent, seen: set[UUID]) -> Iterator[SequentialEvent]:
+        """`walk_span` from `head`, and after each Section met, everything it holds,
+        with the events already yielded shared down the recursion, so a line held
+        by several sections, or a containment cycle read from a file, is entered once."""
+        for event in self._walk_span(head, None, seen):
+            yield event
+            if isinstance(event, Section):
+                for member in self.section_members(event):
+                    yield from self._walk_held(member, seen)
 
     # Stacks: the order in which things are drawn one above another
 
