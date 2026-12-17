@@ -109,7 +109,7 @@ def test_a_scores_line_cannot_then_be_branched():
     graph.add_line([c, d])
     graph.add_line([a, b])
     graph.add_line_to_score(Score(), a)
-    with pytest.raises(GraphError, match="group or a score"):
+    with pytest.raises(GraphError, match="a group, a score or a section"):
         graph.add_branch(c, a)
 
 

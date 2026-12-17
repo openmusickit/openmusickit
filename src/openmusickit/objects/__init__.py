@@ -29,6 +29,7 @@ from . import (
     omk_object,
     part,
     score,
+    section,
     sync_line,
 )
 from .chord_event import ChordEvent
@@ -47,6 +48,7 @@ from .note_event import NoteEvent, Rest
 from .omk_object import OmkObject, SequentialEvent, Spanner, TonalObject
 from .part import LineGroup, Part, PercussionPart, StackGroup, Stint
 from .score import Score
+from .section import Section
 from .sync_line import SyncLine, SyncPoint
 
 __all__ = [
@@ -59,6 +61,7 @@ __all__ = [
     "omk_object",
     "part",
     "score",
+    "section",
     "sync_line",
     "ChordEvent",
     "ClefEvent",
@@ -78,6 +81,7 @@ __all__ = [
     "PercussionPart",
     "Rest",
     "Score",
+    "Section",
     "SequentialEvent",
     "Spanner",
     "StackGroup",

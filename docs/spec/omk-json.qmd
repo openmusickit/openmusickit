@@ -220,7 +220,7 @@ The `vocabularies` object maps a *prefix* to an object with exactly two keys,
 
 ```json
 "vocabularies": {
-  "omk": {"uri": "https://openmusickit.org/spec/omk", "version": "0.1"},
+  "omk": {"uri": "https://openmusickit.org/spec/omk", "version": "0.2"},
   "wsmn": {"uri": "https://openmusickit.org/spec/wsmn", "version": "0.1"}
 }
 ```
@@ -547,7 +547,7 @@ One middle-C quarter note with a staccato dot, in a graph named "Sketch"
   "vocabularies": {
     "omk": {
       "uri": "https://openmusickit.org/spec/omk",
-      "version": "0.1"
+      "version": "0.2"
     },
     "wsmn": {
       "uri": "https://openmusickit.org/spec/wsmn",

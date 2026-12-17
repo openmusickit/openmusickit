@@ -55,7 +55,7 @@
   "vocabularies": {
     "omk": {
       "uri": "https://openmusickit.org/spec/omk",
-      "version": "0.1"
+      "version": "0.2"
     },
     "wsmn": {
       "uri": "https://openmusickit.org/spec/wsmn",

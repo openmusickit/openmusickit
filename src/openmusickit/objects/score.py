@@ -9,7 +9,8 @@ class Score(OmkObject):
     the metadata a title page carries,
     and a name for one connected component.
 
-    A Score points at the heads of its top-level lines, at its Parts,
+    A Score points at the heads of its top-level lines
+    (the head of a roadmap of `Section`s among them), at its Parts,
     and at any sync line of its own (a bar grid, the film a cue is written to)
     with plain CONTAINS edges
     (`OmkGraph.add_line_to_score`, `add_part_to_score`, `add_sync_line_to_score`;

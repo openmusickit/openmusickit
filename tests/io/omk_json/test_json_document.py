@@ -22,6 +22,7 @@ from openmusickit.objects.note_event import NoteEvent, Rest
 from openmusickit.objects.omk_object import SequentialEvent
 from openmusickit.objects.part import Part, Stint
 from openmusickit.objects.score import Score
+from openmusickit.objects.section import Section
 from openmusickit.objects.sync_line import SyncLine
 from openmusickit.systems.wsmn.scoring.symbols import slur, staccato
 from openmusickit.systems.wsmn.temporal.symbols import eighth, half, quarter
@@ -102,7 +103,7 @@ def test_the_empty_graph():
         '  "vocabularies": {\n'
         '    "omk": {\n'
         '      "uri": "https://openmusickit.org/spec/omk",\n'
-        '      "version": "0.1"\n'
+        '      "version": "0.2"\n'
         "    }\n"
         "  }\n"
         "}\n"
@@ -330,6 +331,15 @@ NEXT_EDGE_ID = "00000000-0000-4000-8000-0000000000ff"
 def test_a_reader_refuses(edit, message):
     with pytest.raises(OmkJsonError, match=message):
         loads(edited(edit))
+
+
+def test_a_reader_refuses_a_section_with_a_kind_and_no_name():
+    graph = OmkGraph(GraphMeta())
+    graph.add_node(Section(kind="verse", number=2))
+    data = document(graph)
+    first_of(data, "Section").update(name=None)  # the model would name it "verse 2"
+    with pytest.raises(OmkJsonError, match="must have a name"):
+        loads(json.dumps(data))
 
 
 def test_a_reader_refuses_two_edges_of_one_relation_or_a_second_next():

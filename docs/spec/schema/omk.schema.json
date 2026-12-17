@@ -919,6 +919,70 @@
       ],
       "type": "object"
     },
+    "Section": {
+      "additionalProperties": false,
+      "properties": {
+        "@id": {
+          "$ref": "https://openmusickit.org/spec/schema/omk-json.schema.json#/$defs/uuid"
+        },
+        "@meta": {
+          "type": "object"
+        },
+        "@type": {
+          "const": "Section"
+        },
+        "duration": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "https://openmusickit.org/spec/schema/omk-json.schema.json#/$defs/kinds/Duration"
+            }
+          ]
+        },
+        "kind": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
+        "name": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
+        "number": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "integer"
+            }
+          ]
+        }
+      },
+      "required": [
+        "@id",
+        "@meta",
+        "@type",
+        "duration",
+        "kind",
+        "name",
+        "number"
+      ],
+      "type": "object"
+    },
     "SilentTone": {
       "additionalProperties": false,
       "properties": {
@@ -1758,6 +1822,21 @@
           "if": {
             "properties": {
               "@type": {
+                "const": "Section"
+              }
+            },
+            "required": [
+              "@type"
+            ]
+          },
+          "then": {
+            "$ref": "#/$defs/Section"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "@type": {
                 "const": "SyncLine"
               }
             },
@@ -1973,6 +2052,6 @@
   },
   "$id": "https://openmusickit.org/spec/schema/omk.schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "description": "The types of the vocabulary https://openmusickit.org/spec/omk, version 0.1. Validates the fields of each type; nested values are checked through the document schema, omk-json.schema.json, which composes the vocabularies.",
+  "description": "The types of the vocabulary https://openmusickit.org/spec/omk, version 0.2. Validates the fields of each type; nested values are checked through the document schema, omk-json.schema.json, which composes the vocabularies.",
   "title": "OMK JSON: the omk vocabulary"
 }
