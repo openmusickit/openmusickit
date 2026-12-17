@@ -122,9 +122,9 @@ the plain case of #8 needs no new walk:
   (a player that goes round again follows `get_next` itself);
 - what sounds in a section: `section_members`, or `walk_section` for every event.
 
-A separate play-order method would repeat `walk_line`.
-The proposal is to add none, and to say so in the docs and on #8.
-**Approve or overrule.**
+A separate play-order method would repeat `walk_line`,
+so none is added (approved with the plan);
+the docs and a comment on #8 say so.
 
 ## 3. Model
 
