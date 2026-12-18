@@ -8,6 +8,7 @@ import json
 import random
 from dataclasses import dataclass
 from fractions import Fraction
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -29,7 +30,10 @@ from openmusickit.systems.wsmn.temporal.symbols import eighth, half, quarter
 from openmusickit.systems.wsmn.tonal.symbols import C, D, E
 from openmusickit.values.time.clock_time import CLOCK_TIME, ClockDuration
 from tests.graph.dict_adapter import DictAdapter
+from tests.io.omk_json.examples import EXAMPLES, path_of
 from tests.io.omk_json.identity import assert_same_graph
+
+DOCUMENTS = Path(__file__).parent / "documents"
 
 
 def small_graph() -> tuple[OmkGraph, list[NoteEvent]]:
@@ -242,6 +246,30 @@ def test_an_extension_vocabulary_is_written_required_and_read():
     again = loads(text, [CHANT])
     assert_same_graph(graph, again)
     assert dumps(again, [CHANT]) == text
+
+
+def test_a_document_at_an_earlier_minor_version_is_read_and_written_at_this_one():
+    """What 0.1.0 wrote, at `omk` 0.1: 0.2 only added to 0.1 (§6.3), so it reads as the
+    same graph as the sketch example, and is written as that example is, at 0.2."""
+    text = (DOCUMENTS / "sketch-omk-0.1.omk.json").read_text(encoding="utf-8")
+    assert json.loads(text)["vocabularies"]["omk"]["version"] == "0.1"
+    graph = loads(text)
+    assert_same_graph(graph, EXAMPLES["sketch"]())
+    assert dumps(graph) == path_of("sketch").read_text(encoding="utf-8")
+
+
+def test_a_reader_accepts_the_same_major_version_and_no_later_minor():
+    """§6.3, exhaustively over small versions: the major version 0 is not an exception."""
+    versions = [(major, minor) for major in range(4) for minor in range(4)]
+    for major, minor in versions:
+        reader = Vocabulary(
+            prefix="v", uri="https://example.org/v", version=f"{major}.{minor}", codecs=()
+        )
+        for wanted_major, wanted_minor in versions:
+            accepted = reader.accepts(f"{wanted_major}.{wanted_minor}")
+            assert accepted == (wanted_major == major and wanted_minor <= minor)
+        for malformed in ("", "1", "1.", ".1", "01.0", "1.00", "1.0.0", "v1.0", "a.b", " 1.0"):
+            assert not reader.accepts(malformed)
 
 
 def test_a_document_prefix_is_local_to_the_document():

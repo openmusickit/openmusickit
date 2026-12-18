@@ -76,19 +76,20 @@ class Vocabulary:
 
     def accepts(self, version: str) -> bool:
         """Whether a document requiring `version` of this vocabulary can be read (§6.3):
-        the same major version and no later minor one, or, before 1.0, exactly this version.
+        the same major version and no later minor one.
+
+        A minor version only adds to the one before, so a reader at 0.2 reads 0.1;
+        a change that is not an addition raises the major version, before 1.0 as after.
 
         >>> from openmusickit.io.omk_json.core import CORE
-        >>> CORE.version, CORE.accepts("0.2"), CORE.accepts("0.1"), CORE.accepts("1.0")
-        ('0.2', True, False, False)
+        >>> CORE.version, [CORE.accepts(v) for v in ("0.1", "0.2", "0.3", "1.0")]
+        ('0.2', [True, True, False, False])
         """
         wanted, have = _VERSION.fullmatch(version), _VERSION.fullmatch(self.version)
         if wanted is None or have is None:
             return False
         wanted_major, wanted_minor = int(wanted[1]), int(wanted[2])
         major, minor = int(have[1]), int(have[2])
-        if major == 0:
-            return (wanted_major, wanted_minor) == (major, minor)
         return wanted_major == major and wanted_minor <= minor
 
 

@@ -6,8 +6,9 @@ subtitle: "Draft 0.1 — not yet stable"
 ## Status of this document
 
 This is a **draft** of version 0.1 of the OMK JSON format.
-While a vocabulary's version begins with `0.`,
-any part of it may change incompatibly (§6.3).
+It is not yet stable, but it is versioned (§6.3):
+a new minor version of a vocabulary only adds to the one before,
+and a change that is not an addition raises the major version, before 1.0 as after.
 
 The format is defined by three pages:
 this one (the data model, the envelope, the canonical form, and what readers and writers must do),
@@ -247,13 +248,15 @@ at a version it supports, MUST refuse the document (§10).
 A version is a string `"major.minor"` of two non-negative integers
 with no leading zeros.
 A reader that implements version *M.n* of a vocabulary
-MUST accept a document requiring version *M.m* of it when *m* ≤ *n*, and *M* ≥ 1;
-while *M* is 0, it MUST accept only *0.n* exactly.
+MUST accept a document requiring version *M.m* of it when *m* ≤ *n*.
 It MUST refuse every other version.
 
-Within a major version (from 1 onwards), a new minor version only adds:
+Within a major version, a new minor version only adds:
 new types, kinds, fields of new types, enumeration values, relations, or systems.
 It never changes or removes what an earlier minor version defined.
+A change that is not an addition raises the major version.
+This holds from 0.1 on: a major version of 0 says the format is a draft,
+not that a minor version may break what an earlier one defined.
 
 ### 6.4 System identifiers
 
