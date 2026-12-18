@@ -276,11 +276,23 @@ two loaded vocabularies with the same preferred prefix are a writer error.
 **Versions** are `major.minor`.
 A reader accepts a vocabulary with the same major version
 and a minor version no higher than the one it implements.
-While a version is `0.x`, the minor version must match exactly,
-because breaking changes are allowed.
 Both vocabularies start at `0.1`.
 Declaring `1.0` is the commitment described in `formal-specification.md` under "What it would cost afterwards",
 and it is the developer's decision to make.
+
+The rule at first excepted `0.x`:
+the minor version had to match exactly,
+because breaking changes were allowed before `1.0`.
+That exception was dropped on 2026-12-17 (issue #14).
+`omk` 0.2 only added `Section`,
+so every 0.1 document was a valid 0.2 document,
+yet 0.2.0 refused them all,
+and an application had to raise the version itself before reading.
+The rule is now the same at every major version:
+a minor version only adds,
+and a change that is not an addition raises the major version, even before `1.0`.
+The price is that `1.0` no longer means the commitment above by itself;
+the specification's status section states that commitment when it is made.
 
 ### 4.3 Identifiers for systems
 
