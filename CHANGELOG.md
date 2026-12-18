@@ -2,6 +2,15 @@
 History
 =======
 
+0.2.1 (2026-12-17)
+------------------
+
+* A reader accepts an earlier minor version of a vocabulary at major 0 too,
+  so 0.2.1 reads what 0.1.0 wrote.
+  A minor version only adds to the one before, and a change that is not an addition
+  raises the major version, before 1.0 as after (format specification, §6.3).
+
+
 0.2.0 (2026-12-17)
 ------------------
 
